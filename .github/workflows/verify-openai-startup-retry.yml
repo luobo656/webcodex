@@ -1,0 +1,31 @@
+name: Focused OpenAI startup retry validation
+on:
+  push:
+    branches: ['ci/issue-1478-validation']
+permissions:
+  contents: read
+jobs:
+  focused:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          components: rustfmt
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Focused Server supervisor regression
+        if: ${{ !cancelled() }}
+        run: cargo test --locked -p webcodex --lib server_tunnels::tests
+      - name: Existing Tunnel library safety regressions
+        if: ${{ !cancelled() }}
+        run: cargo test --locked -p webcodex-openai-tunnel --lib
